@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhà Máy Điện ABC — Hệ thống Vận hành</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue:#0D47A1;--blue2:#1565C0;--blue-bg:#E3F2FD;
+  --gt6:#C62828;--gt6-bg:#FFEBEE;
+  --gt5:#2E7D32;--gt5-bg:#E8F5E9;
+  --st4:#1565C0;--st4-bg:#E3F2FD;
+  --green:#2E7D32;
+  --text:#1A2332;--muted:#5F6B7A;--border:#E2E8F0;--bg:#EEF2F7;
+  --sidebar-bg:#0F172A;--sidebar-w:228px;
+  --hdr-h:52px;
+  --r:10px;--sh:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05);
+}
+html,body{height:100%;overflow:hidden;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--text)}
+
+/* ── APP SHELL ── */
+.app-root{display:flex;flex-direction:column;height:100vh}
+
+/* ── HEADER ── */
+.app-hdr{height:var(--hdr-h);background:linear-gradient(135deg,#082569 0%,#0D47A1 55%,#1565C0 100%);
+  display:flex;align-items:center;justify-content:space-between;padding:0 20px;
+  flex-shrink:0;box-shadow:0 1px 0 rgba(255,255,255,.08),0 2px 8px rgba(0,0,0,.25);z-index:100}
+.app-brand{display:flex;align-items:center;gap:10px}
+.app-logo{width:32px;height:32px;border-radius:7px;background:rgba(255,255,255,.15);
+  border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:17px}
+.app-name{font-size:14px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.app-sub{font-size:10.5px;color:rgba(255,255,255,.55);margin-left:10px}
+.hdr-mode{display:flex;gap:3px;background:rgba(0,0,0,.2);border-radius:8px;padding:3px}
+.hdr-btn{padding:6px 16px;border-radius:6px;border:none;font-size:12px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:all .15s;color:rgba(255,255,255,.8);background:transparent}
+.hdr-btn.active{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.hdr-btn:hover:not(.active){background:rgba(255,255,255,.1);color:#fff}
+.hdr-date{font-size:11.5px;color:rgba(255,255,255,.6);font-weight:500}
+
+/* ── BODY ── */
+.app-body{flex:1;display:flex;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--sidebar-w);background:var(--sidebar-bg);display:flex;flex-direction:column;
+  flex-shrink:0;overflow:hidden;border-right:1px solid rgba(255,255,255,.04)}
+
+.sidebar-kpi{padding:14px 14px 10px;border-bottom:1px solid rgba(255,255,255,.07)}
+.sidebar-kpi-title{font-size:9.5px;font-weight:700;color:rgba(255,255,255,.3);
+  text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.sk-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sk-item{background:rgba(255,255,255,.05);border-radius:7px;padding:8px 10px;
+  border:1px solid rgba(255,255,255,.06)}
+.sk-item.wide{grid-column:1/-1}
+.sk-lbl{font-size:9px;font-weight:600;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.4px;margin-bottom:3px}
+.sk-val{font-size:16px;font-weight:800;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
+.sk-unit{font-size:9px;color:rgba(255,255,255,.35);margin-top:2px;font-weight:500}
+.sk-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;margin-top:4px}
+.sk-badge.good{background:rgba(46,125,50,.3);color:#81C784}
+.sk-badge.warn{background:rgba(198,40,40,.3);color:#EF9A9A}
+
+.sidebar-label{font-size:9px;font-weight:700;color:rgba(255,255,255,.25);
+  text-transform:uppercase;letter-spacing:.8px;padding:14px 14px 6px}
+
+.sidebar-nav{flex:1;overflow-y:auto;padding:4px 8px}
+.sidebar-nav::-webkit-scrollbar{width:4px}
+.sidebar-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;
+  cursor:pointer;transition:all .15s;color:rgba(255,255,255,.55);font-size:12.5px;font-weight:500;
+  margin-bottom:2px;user-select:none;border:none;background:none;width:100%;text-align:left;font-family:inherit}
+.nav-item:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.85)}
+.nav-item.active{background:rgba(13,71,161,.6);color:#fff;font-weight:600;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.nav-item .ni-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;
+  justify-content:center;font-size:13px;flex-shrink:0;background:rgba(255,255,255,.06)}
+.nav-item.active .ni-icon{background:rgba(255,255,255,.15)}
+.nav-item .ni-text{line-height:1.3}
+.nav-item .ni-sub{font-size:9.5px;color:rgba(255,255,255,.35);font-weight:400;display:block;margin-top:1px}
+.nav-item.active .ni-sub{color:rgba(255,255,255,.55)}
+
+.sidebar-footer{padding:10px 8px;border-top:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.btn-view-report{width:100%;padding:9px 12px;border-radius:8px;border:none;
+  background:linear-gradient(135deg,#1565C0,#0D47A1);color:#fff;font-size:12.5px;font-weight:700;
+  cursor:pointer;font-family:inherit;transition:all .15s;display:flex;align-items:center;
+  justify-content:center;gap:6px;box-shadow:0 2px 8px rgba(13,71,161,.4)}
+.btn-view-report:hover{background:linear-gradient(135deg,#1976D2,#1565C0);transform:translateY(-1px)}
+
+/* ── MAIN CONTENT ── */
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.main-topbar{height:44px;background:#fff;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 24px;gap:12px;flex-shrink:0}
+.main-section-name{font-size:13.5px;font-weight:700;color:var(--text)}
+.main-section-desc{font-size:11.5px;color:var(--muted)}
+.main-content{flex:1;overflow-y:auto;padding:20px 24px}
+.main-content::-webkit-scrollbar{width:6px}
+.main-content::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:3px}
+
+/* ── CARDS ── */
+.card{background:#fff;border-radius:var(--r);border:1px solid var(--border);margin-bottom:16px;
+  box-shadow:var(--sh);overflow:hidden}
+.card-title{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;font-weight:700;
+  display:flex;align-items:center;gap:8px;background:#FAFBFC}
+.card-icon{width:28px;height:28px;border-radius:7px;background:var(--blue-bg);color:var(--blue);
+  display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.card-body{padding:16px}
+
+/* ── FORM ── */
+.gen-header{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.gen-badge{padding:7px 4px;text-align:center;font-size:12px;font-weight:700;border-radius:7px}
+.gen-badge.gt6{background:var(--gt6-bg);color:var(--gt6);border:1px solid #FFCDD2}
+.gen-badge.gt5{background:var(--gt5-bg);color:var(--gt5);border:1px solid #C8E6C9}
+.gen-badge.st4{background:var(--st4-bg);color:var(--st4);border:1px solid #BBDEFB}
+.form-row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.field{flex:1;min-width:120px}
+.field.wide{min-width:100%;flex:none;width:100%}
+.field label{display:block;font-size:10px;font-weight:600;color:var(--muted);margin-bottom:5px;
+  text-transform:uppercase;letter-spacing:.5px}
+.input-wrap{position:relative}
+.input-wrap input{padding-right:52px}
+.unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;
+  color:#94A3B8;font-weight:600;pointer-events:none}
+.field input,.field textarea{width:100%;padding:8px 12px;border:1.5px solid #E2E8F0;border-radius:7px;
+  font-family:inherit;font-size:13.5px;color:var(--text);background:#fff;outline:none;
+  transition:border-color .15s,box-shadow .15s}
+.field input:hover,.field textarea:hover{border-color:#CBD5E1}
+.field input:focus,.field textarea:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(21,101,192,.1)}
+.field input:disabled{background:#F8FAFC;color:#94A3B8;cursor:not-allowed}
+.field textarea{resize:vertical;min-height:58px;font-size:13px;line-height:1.55}
+.calc-hint{font-size:11.5px;color:var(--green);font-weight:500;margin-top:4px;padding:7px 11px;
+  background:#F0FFF4;border-radius:6px;border-left:3px solid var(--green)}
+.summary-box{padding:10px 14px;background:linear-gradient(135deg,#EBF5FF,#EDE7F6);
+  border-radius:8px;font-size:13px;margin-top:10px;border:1px solid #C5CAE9}
+.section-label{font-size:10px;font-weight:700;color:var(--muted);margin:16px 0 8px;
+  text-transform:uppercase;letter-spacing:.5px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+
+/* ── CHART BOX ── */
+.chart-box{background:#fff;border-radius:var(--r);border:1px solid var(--border);
+  margin-bottom:16px;box-shadow:var(--sh);overflow:hidden}
+.chart-box-title{padding:11px 16px;border-bottom:1px solid var(--border);font-size:12.5px;
+  font-weight:700;display:flex;align-items:center;justify-content:space-between;background:#FAFBFC}
+.chart-legend{display:flex;gap:14px;font-size:11px;color:var(--muted)}
+.chart-legend span{display:flex;align-items:center;gap:5px}
+.chart-legend i{display:inline-block;width:20px;height:2.5px;border-radius:2px}
+.chart-canvas-wrap{padding:14px 16px 10px;height:280px;position:relative}
+
+/* ── GRID TABLE ── */
+.grid-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:8px}
+.grid-wrap table{width:100%;border-collapse:collapse;font-size:12px}
+.grid-wrap thead{position:sticky;top:0;z-index:5}
+.grid-wrap th{padding:7px 5px;font-size:11px;font-weight:700;text-align:center;
+  background:#1E3A8A;color:#fff;white-space:nowrap}
+.grid-wrap th.gt6c{background:var(--gt6)}
+.grid-wrap th.gt5c{background:var(--gt5)}
+.grid-wrap th.st4c{background:var(--st4)}
+.grid-wrap td{padding:1px;border-bottom:1px solid #F1F5F9}
+.grid-wrap td.ck{padding:3px 8px;font-size:11px;color:var(--muted);font-weight:600;
+  background:#F8FAFC;text-align:center;white-space:nowrap}
+.grid-wrap td.ck.hr{background:#E8EAF6;color:#1A237E;font-weight:700}
+.grid-wrap input{width:100%;padding:4px 3px;border:none;text-align:right;
+  font-size:12px;font-family:inherit;background:transparent;outline:none}
+.grid-wrap input:focus{background:#EFF6FF;border-radius:3px}
+.grid-wrap tr:hover td{background:#F8F9FF}
+.grid-wrap tr:hover td.ck{background:#E8EAF6}
+.grid-wrap tr:hover td.ck.hr{background:#C5CAE9}
+
+/* ── REPORT SIDEBAR ── */
+.rpt-sidebar-lbl{font-size:9.5px;font-weight:700;color:rgba(255,255,255,.3);
+  text-transform:uppercase;letter-spacing:.7px;padding:14px 14px 8px}
+.rpt-nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;
+  color:rgba(255,255,255,.5);font-size:12px;cursor:pointer;margin-bottom:2px;
+  transition:all .15s;text-decoration:none;font-weight:500;font-family:inherit;
+  background:none;border:none;width:100%;text-align:left}
+.rpt-nav-item:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.85)}
+.rpt-nav-item.active{background:rgba(13,71,161,.5);color:#fff}
+.sidebar-actions{padding:10px 8px;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:6px}
+.btn-action{width:100%;padding:8px 12px;border-radius:7px;border:none;font-size:12px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:all .15s;display:flex;align-items:center;gap:6px;justify-content:center}
+.btn-print{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85)}
+.btn-print:hover{background:rgba(255,255,255,.16);color:#fff}
+.btn-back{background:transparent;color:rgba(255,255,255,.4);font-size:11.5px}
+.btn-back:hover{color:rgba(255,255,255,.7)}
+
+/* ── REPORT CONTENT ── */
+.rpt-wrap{max-width:960px;margin:0 auto;padding:24px 24px 48px}
+.rpt{background:#fff;border-radius:var(--r);border:1px solid var(--border);
+  padding:28px 32px;font-size:12.5px;box-shadow:0 4px 8px rgba(0,0,0,.07)}
+.rpt-hdr{text-align:center;margin-bottom:20px;padding-bottom:18px;border-bottom:2.5px solid var(--blue)}
+.rpt-from{font-size:11px;color:var(--muted);margin-bottom:8px}
+.rpt h2{font-size:16px;font-weight:800;color:var(--blue);margin:4px 0;text-transform:uppercase;letter-spacing:.4px}
+.rpt h3{font-size:13px;font-weight:600;color:var(--text)}
+.rpt .rpt-date{font-size:12px;color:var(--muted);margin-top:6px}
+.rpt .sec{font-weight:700;font-size:13px;color:var(--blue);margin:18px 0 10px;
+  padding:6px 12px;background:var(--blue-bg);border-radius:6px;border-left:4px solid var(--blue)}
+.rpt table{width:100%;border-collapse:collapse;margin-bottom:8px}
+.rpt th{border:1px solid #90A4AE;padding:7px 10px;background:var(--blue-bg);
+  font-size:11.5px;font-weight:700;text-align:center;color:var(--blue)}
+.rpt th.left{text-align:left}
+.rpt td{border:1px solid #CFD8DC;padding:5px 10px;font-size:12px}
+.rpt td.r{text-align:right;font-variant-numeric:tabular-nums}
+.rpt td.c{text-align:center}
+.rpt td.b{font-weight:700}
+.rpt td.hl{font-weight:700;color:var(--blue)}
+.rpt td.bg{background:#F1F8FF}
+.rpt td.hdr{font-weight:600;text-align:center;background:#F8FAFC;color:var(--muted)}
+.rpt .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+/* ── REPORT KPI CARDS ── */
+.rpt-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.rpt-kcard{border-radius:9px;padding:14px 16px;border:1px solid var(--border);
+  position:relative;overflow:hidden}
+.rpt-kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:9px 9px 0 0}
+.rpt-kcard.good::before{background:linear-gradient(90deg,#2E7D32,#43A047)}
+.rpt-kcard.warn::before{background:linear-gradient(90deg,#E53935,#EF5350)}
+.rpt-kcard.info::before{background:linear-gradient(90deg,#1565C0,#1E88E5)}
+.rpt-kcard.neutral::before{background:linear-gradient(90deg,#546E7A,#78909C)}
+.rkc-lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.rkc-val{font-size:21px;font-weight:800;letter-spacing:-1px;line-height:1}
+.rkc-val.good{color:#2E7D32}.rkc-val.warn{color:#C62828}.rkc-val.info{color:#1565C0}.rkc-val.neutral{color:#37474F}
+.rkc-unit{font-size:11px;color:#94A3B8;font-weight:500;margin-top:3px}
+.rkc-prog-wrap{margin-top:10px;height:5px;background:#F1F5F9;border-radius:3px;overflow:hidden}
+.rkc-prog-bar{height:100%;border-radius:3px}
+.rkc-pct{font-size:10.5px;font-weight:600;margin-top:5px}
+.rkc-pct.good{color:#2E7D32}.rkc-pct.warn{color:#C62828}
+.rkc-sub{font-size:10.5px;color:var(--muted);margin-top:3px}
+.rpt-chart-wrap{border-radius:9px;border:1px solid var(--border);overflow:hidden;margin-bottom:20px;background:#fff}
+.rpt-chart-hdr{padding:10px 16px;border-bottom:1px solid var(--border);font-size:12px;
+  font-weight:700;color:var(--blue);background:#FAFBFC}
+.rpt-chart-body{padding:12px 16px;height:210px;position:relative}
+.ev-note{font-size:12px;color:var(--muted);margin:10px 0 6px;font-style:italic;
+  padding:8px 12px;background:#FAFBFC;border-radius:6px;border:1px solid var(--border)}
+.rpt .sign{display:flex;justify-content:flex-end;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+.rpt .sign-box{text-align:center;min-width:160px}
+.rpt .sign-role{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
+.rpt .sign-space{height:44px;border-bottom:1px solid #CBD5E1;margin-bottom:8px}
+.rpt .sign-name{font-weight:700;font-size:14px}
+.rpt .sign-date{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* ── MISC ── */
+.hidden{display:none!important}
+@media(max-width:800px){.rpt .two-col{grid-template-columns:1fr}.rpt-kpis{grid-template-columns:1fr 1fr}}
+@media print{
+  .sidebar,.app-hdr,.rpt-wrap > *:not(.rpt){display:none!important}
+  .app-root,.app-body,.main-area{height:auto;overflow:visible}
+  .main-content{overflow:visible}
+  .rpt{box-shadow:none;border:none}
+  @page{margin:1.5cm}
+}
+</style>
+</head>
+<body>
+<div class="app-root">
+
+  <!-- ── HEADER ── -->
+  <header class="app-hdr">
+    <div class="app-brand">
+      <div class="app-logo">⚡</div>
+      <div>
+        <span class="app-name">NMĐ ABC</span>
+        <span class="app-sub">Hệ thống vận hành & báo cáo · Base Power</span>
+      </div>
+    </div>
+    <div class="hdr-mode">
+      <button class="hdr-btn active" id="modeInput" onclick="switchTab('input')">📝 Nhập liệu</button>
+      <button class="hdr-btn" id="modeReport" onclick="switchTab('report')">📄 Báo cáo</button>
+    </div>
+    <div class="hdr-date" id="hdrDate"></div>
+  </header>
+
+  <!-- ── BODY ── -->
+  <div class="app-body">
+
+    <!-- ══ INPUT PANEL ══ -->
+    <div class="app-body" id="inputPanel" style="flex:1">
+
+      <!-- Sidebar nhập liệu -->
+      <aside class="sidebar">
+        <div class="sidebar-kpi">
+          <div class="sidebar-kpi-title">Chỉ số đang tính toán</div>
+          <div class="sk-row">
+            <div class="sk-item wide">
+              <div class="sk-lbl">SL Thương Mại</div>
+              <div class="sk-val" id="skSLTM">—</div>
+              <div class="sk-unit">tr.kWh</div>
+              <div id="skSLPct"></div>
+            </div>
+          </div>
+          <div class="sk-row" style="margin-top:6px">
+            <div class="sk-item">
+              <div class="sk-lbl">SL Đăng ký A0</div>
+              <div class="sk-val" id="skA0">—</div>
+              <div class="sk-unit">tr.kWh</div>
+            </div>
+            <div class="sk-item">
+              <div class="sk-lbl">Khí TT</div>
+              <div class="sk-val" id="skKhi">—</div>
+              <div class="sk-unit">kSm³</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-label">Mục nhập liệu</div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+
+        <div class="sidebar-footer">
+          <button class="btn-view-report" onclick="switchTab('report')">
+            📄 Xem Báo cáo Tổng Hợp
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main area nhập liệu -->
+      <div class="main-area">
+        <div class="main-topbar">
+          <span class="main-section-name" id="mainSectionName">—</span>
+          <span style="color:#CBD5E1">·</span>
+          <span class="main-section-desc" id="mainSectionDesc"></span>
+        </div>
+        <div class="main-content" id="inputContainer"></div>
+      </div>
+
+    </div><!-- end inputPanel -->
+
+    <!-- ══ REPORT PANEL ══ -->
+    <div class="app-body hidden" id="reportPanel" style="flex:1">
+
+      <!-- Sidebar báo cáo -->
+      <aside class="sidebar">
+        <div class="sidebar-kpi" style="padding:14px">
+          <div class="sidebar-kpi-title">Tài liệu báo cáo</div>
+          <div style="font-size:11.5px;color:rgba(255,255,255,.5);line-height:1.5;margin-top:6px">
+            Báo cáo tổng hợp tình hình vận hành NMĐ ABC<br>
+            <span id="rptDateLabel" style="color:rgba(255,255,255,.3);font-size:10.5px"></span>
+          </div>
+        </div>
+
+        <div class="rpt-sidebar-lbl">Mục lục</div>
+        <nav class="sidebar-nav" style="padding:4px 8px">
+          <button class="rpt-nav-item" onclick="scrollToId('rpt-kpi')">📊 KPI tổng quan</button>
+          <button class="rpt-nav-item" onclick="scrollToId('rpt-chart')">📈 Biểu đồ công suất</button>
+          <button class="rpt-nav-item" onclick="scrollToId('rpt-s1')">I. Công suất theo giờ</button>
+          <button class="rpt-nav-item" onclick="scrollToId('rpt-s2')">II. Tình hình sản xuất</button>
+          <button class="rpt-nav-item" onclick="scrollToId('rpt-s3')">III. Nhiên liệu khí</button>
+          <button class="rpt-nav-item" onclick="scrollToId('rpt-s4')">IV. Nhiên liệu dầu</button>
+          <button class="rpt-nav-item" onclick="scrollToId('rpt-s5')">V. Tình hình vận hành</button>
+        </nav>
+
+        <div class="sidebar-actions">
+          <button class="btn-action btn-print" onclick="window.print()">🖨 In báo cáo</button>
+          <button class="btn-action btn-back" onclick="switchTab('input')">← Quay lại nhập liệu</button>
+        </div>
+      </aside>
+
+      <!-- Main area báo cáo -->
+      <div class="main-area">
+        <div class="main-content" style="padding:0">
+          <div class="rpt-wrap">
+            <div class="rpt" id="reportContent"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end reportPanel -->
+
+  </div><!-- end app-body -->
+</div><!-- end app-root -->
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────────
+const HOURS   = Array.from({length:24}, (_,i) => `${String(i+1).padStart(2,'0')}:00`);
+const PERIODS = Array.from({length:48}, (_,i) => {
+  const h = Math.floor(i/2), m = i%2*30;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+});
+const SECTIONS = [
+  {id:'s0', icon:'📅', title:'Thông tin & A0',    desc:'Ngày, người BC, sản lượng đăng ký'},
+  {id:'s1', icon:'📊', title:'Chỉ số công tơ',    desc:'Xuất tuyến, đầu cực, tự dùng'},
+  {id:'s2', icon:'🔥', title:'Nhiên liệu & Lũy kế', desc:'Khí, dầu DO, lũy kế, chênh lệch'},
+  {id:'s3', icon:'📈', title:'Biểu đồ công suất', desc:'48 chu kỳ × 30 phút — GT6/GT5/ST4'},
+  {id:'s4', icon:'📝', title:'Sự kiện & Ký tên',  desc:'Nhật ký vận hành, xác nhận'},
+];
+
+let currentSection = 0;
+
+// ── DATA ──────────────────────────────────────────────────
+const D = {
+  date:'2026-03-06', reporter:'Mai Xuân Điểm',
+  sl_a0_gt6:5805, sl_a0_gt5:5805, sl_a0_st4:5805,
+  sl_huy_dong_gt6:0, sl_huy_dong_gt5:3600, sl_huy_dong_st4:1800, sl_kha_dung:17415,
+  xt_gt6_0:2000, xt_gt6_24:2200, xt_gt5_0:3000, xt_gt5_24:3200, xt_st4_0:6000, xt_st4_24:6400,
+  xt_dau_gt6:0, xt_dau_gt5:0, xt_dau_st4:0,
+  dc_gt6_0:13700, dc_gt6_24:14000, dc_gt5_0:12500, dc_gt5_24:14000, dc_st4_0:3100, dc_st4_24:3200,
+  td_gt6_0:668, td_gt6_24:668, td_gt5_0:403, td_gt5_24:403, td_st4_0:115, td_st4_24:115,
+  khi_0h:7, khi_24h:9, nhiet_luong:41, nhiet_tri:41,
+  khi_gt6_sm3:166.7, khi_gt5_sm3:833.3, khi_lhp:0,
+  kha_nang_cap_khi:1.9, an_dinh_khi:1.311,
+  khi_lk_thang:6.578, khi_lk_nam:6.578, khi_lk_total:5928.28,
+  do_tt:0, do_lk_thang:0, do_lk_nam:0, do_lk_total:1.578,
+  sl_tm_lk_thang:31931.6, sl_tm_lk_nam:31931.6, sl_tm_lk_total:23992401,
+  kh_ngay:9.0128,
+  chenh_su_co:0, chenh_su_co_lk_thang:0, chenh_su_co_lk_nam:0,
+  chenh_cap_khi_lk_thang:0, chenh_cap_khi_lk_nam:0, chenh_evn_lk_thang:0, chenh_evn_lk_nam:0,
+  gio_ngung_nm:12, gio_ngung_st4:0, gio_ngung_gt5:0, gio_ngung_gt6:24,
+  gio_ngung_nm_lk_t:24, gio_ngung_st4_lk_t:0, gio_ngung_gt5_lk_t:0, gio_ngung_gt6_lk_t:48,
+  gio_ngung_nm_lk_n:24, gio_ngung_st4_lk_n:0, gio_ngung_gt5_lk_n:0, gio_ngung_gt6_lk_n:48,
+  ev_gt6:'* Từ 00h00 đến 24h00 ngừng máy để Tiểu tu theo KH (ĐKCT số 4/2026).',
+  ev_gt5:'* Từ 00h00 đến 24h00 vận hành theo huy động của điều độ A0.',
+  ev_st4:'* Từ 00h00 đến 24h00 vận hành theo tải GT.',
+  ev_gds:'* Vận hành bình thường theo ấn định khí.',
+  ev_note:'* Xác nhận ấn định khí ngày 07/03/2026 là: 2 triệu Sm3 cho cả 2 nhà máy CM1&CM2.',
+  signer:'Mai Xuân Điểm', sign_date:'07/03/2026',
+};
+const P = PERIODS.map(() => ({gt6_p:0, gt6_q:0, gt5_p:15, gt5_q:-20, st4_p:5, st4_q:-18}));
+
+// ── HELPERS ────────────────────────────────────────────────
+const n    = k => parseFloat(D[k]) || 0;
+const fmt  = (v, d=2) => v==null||isNaN(v) ? '-' : Number(v).toFixed(d);
+const fmtN = v => v==null||isNaN(v) ? '-' : Number(v).toLocaleString('vi-VN',{maximumFractionDigits:3});
+
+// ── CALC ───────────────────────────────────────────────────
+function calc() {
+  const sl_a0_total = n('sl_a0_gt6')+n('sl_a0_gt5')+n('sl_a0_st4');
+  const sl_huy_dong = n('sl_huy_dong_gt6')+n('sl_huy_dong_gt5')+n('sl_huy_dong_st4');
+  const xt_khi_gt6 = n('xt_gt6_24')-n('xt_gt6_0'), xt_khi_gt5 = n('xt_gt5_24')-n('xt_gt5_0'), xt_khi_st4 = n('xt_st4_24')-n('xt_st4_0');
+  const xt_khi_total = xt_khi_gt6+xt_khi_gt5+xt_khi_st4;
+  const do_gt6=n('xt_dau_gt6'), do_gt5=n('xt_dau_gt5'), do_st4=n('xt_dau_st4');
+  const dc_gt6=n('dc_gt6_24')-n('dc_gt6_0'), dc_gt5=n('dc_gt5_24')-n('dc_gt5_0'), dc_st4=n('dc_st4_24')-n('dc_st4_0');
+  const dc_total=dc_gt6+dc_gt5+dc_st4;
+  const td_gt6=n('td_gt6_24')-n('td_gt6_0'), td_gt5=n('td_gt5_24')-n('td_gt5_0'), td_st4=n('td_st4_24')-n('td_st4_0');
+  const td_total=td_gt6+td_gt5+td_st4;
+  const sl_tm  = (xt_khi_gt6+xt_khi_gt5+xt_khi_st4+do_gt6+do_gt5+do_st4)/1000;
+  const sl_dau = (do_gt6+do_gt5+do_st4)/1000;
+  const sl_dam = (xt_khi_gt5+do_gt5)/1000;
+  const khi_tt = n('khi_24h')-n('khi_0h');
+  const sl_dk  = sl_a0_total/1000, sl_hd = sl_huy_dong/1000;
+  const chenh_cap_khi = n('kh_ngay')-sl_dk;
+  const chenh_evn     = sl_dk-sl_tm;
+  const chenh_total   = n('chenh_su_co')+chenh_cap_khi+chenh_evn;
+  const hourlyP = HOURS.map((_,i) => {
+    const p=P[i*2]; const gt6=p?.gt6_p||0, gt5=p?.gt5_p||0, st4=p?.st4_p||0;
+    return {gt6,gt5,st4,total:gt6+gt5+st4};
+  });
+  return {sl_a0_total,sl_huy_dong,xt_khi_gt6,xt_khi_gt5,xt_khi_st4,xt_khi_total,
+    dc_gt6,dc_gt5,dc_st4,dc_total,td_gt6,td_gt5,td_st4,td_total,
+    sl_tm,sl_dau,sl_dam,khi_tt,sl_dk,sl_hd,chenh_cap_khi,chenh_evn,chenh_total,hourlyP};
+}
+
+// ── FIELD BUILDER ──────────────────────────────────────────
+function fi(label, key, opts={}) {
+  const type=opts.type||'number', unit=opts.unit||'', dis=opts.disabled?'disabled':'';
+  const val=D[key]??'';
+  if(type==='textarea')
+    return `<div class="field wide"><label>${label}</label><textarea data-key="${key}" rows="${opts.rows||2}" oninput="upd('${key}',this.value)" ${dis}>${val}</textarea></div>`;
+  const unitHtml=unit?`<span class="unit">${unit}</span>`:'';
+  const wrap=unit?'input-wrap':'';
+  return `<div class="field"><label>${label}</label><div class="${wrap}"><input type="${type}" value="${val}" data-key="${key}" oninput="upd('${key}',this.value)" ${dis}>${unitHtml}</div></div>`;
+}
+function genHdr(){
+  return `<div class="gen-header">
+    <div class="gen-badge gt6">GT6 · Tua bin khí 6</div>
+    <div class="gen-badge gt5">GT5 · Tua bin khí 5</div>
+    <div class="gen-badge st4">ST4 · Tua bin hơi 4</div>
+  </div>`;
+}
+
+// ── DATA UPDATE ────────────────────────────────────────────
+function upd(k,v)     { D[k]=v; updateSidebarKPI(); }
+function updP(i,k,v)  { P[i][k]=parseFloat(v)||0; updatePowerChart(); }
+
+function updateSidebarKPI() {
+  const c=calc();
+  const el=id=>document.getElementById(id);
+  if(el('skSLTM'))  el('skSLTM').textContent  = fmt(c.sl_tm,4);
+  if(el('skA0'))    el('skA0').textContent    = fmt(c.sl_dk,4);
+  if(el('skKhi'))   el('skKhi').textContent   = fmt(c.khi_tt,3);
+  if(el('hdrDate')) el('hdrDate').textContent = D.date ? `Ngày ${D.date}` : '';
+  if(el('skSLPct')) {
+    const pct = n('kh_ngay')>0 ? c.sl_tm/n('kh_ngay')*100 : 0;
+    const cls = pct>=100?'good':'warn';
+    el('skSLPct').innerHTML = `<span class="sk-badge ${cls}">${fmt(pct,1)}% KH ngày</span>`;
+  }
+  // Live calc hints
+  if(el('calcXt'))  el('calcXt').textContent = `Δ GT6=${fmt(c.xt_khi_gt6,0)} · GT5=${fmt(c.xt_khi_gt5,0)} · ST4=${fmt(c.xt_khi_st4,0)} · Tổng=${fmt(c.xt_khi_total,0)} MWh  →  SL TM=${fmt(c.sl_tm,4)} tr.kWh`;
+  if(el('calcDc'))  el('calcDc').textContent = `Δ GT6=${fmt(c.dc_gt6,0)} · GT5=${fmt(c.dc_gt5,0)} · ST4=${fmt(c.dc_st4,0)} · Tổng=${fmt(c.dc_total,0)} MWh`;
+  if(el('calcTd'))  el('calcTd').textContent = `Δ GT6=${fmt(c.td_gt6,0)} · GT5=${fmt(c.td_gt5,0)} · ST4=${fmt(c.td_st4,0)} · Tổng=${fmt(c.td_total,0)} MWh`;
+  if(el('calcSummary')) el('calcSummary').innerHTML = `<b>Tổng đăng ký:</b> ${fmtN(c.sl_a0_total)} MWh &nbsp;·&nbsp; <b>Tổng huy động:</b> ${fmtN(c.sl_huy_dong)} MWh &nbsp;·&nbsp; <b>SL TM:</b> ${fmt(c.sl_tm,4)} tr.kWh`;
+  if(el('calcKhi')) el('calcKhi').textContent = `Khí tiêu thụ = ${fmt(c.khi_tt,3)} kSm³  ≈  ${fmt(c.khi_tt/1000,6)} tr.Sm³`;
+}
+
+// ── SIDEBAR ────────────────────────────────────────────────
+function buildSidebar() {
+  const nav=document.getElementById('sidebarNav');
+  if(!nav) return;
+  nav.innerHTML=SECTIONS.map((s,i)=>`
+    <button class="nav-item ${i===currentSection?'active':''}" onclick="goSection(${i})">
+      <span class="ni-icon">${s.icon}</span>
+      <span class="ni-text">${s.title}<span class="ni-sub">${s.desc}</span></span>
+    </button>`).join('');
+}
+
+function goSection(i) {
+  currentSection=i;
+  buildSidebar();
+  renderSection();
+  const el=document.getElementById('mainSectionName');
+  const desc=document.getElementById('mainSectionDesc');
+  if(el) el.textContent=SECTIONS[i].icon+' '+SECTIONS[i].title;
+  if(desc) desc.textContent=SECTIONS[i].desc;
+  document.getElementById('inputContainer').scrollTop=0;
+}
+
+// ── CHARTS ────────────────────────────────────────────────
+let powerChart=null, rptChart=null;
+function getPDS(){
+  return[
+    {label:'GT6',data:P.map(p=>p.gt6_p),borderColor:'#C62828',backgroundColor:'rgba(198,40,40,.07)',borderWidth:2,pointRadius:0,tension:.35,fill:false},
+    {label:'GT5',data:P.map(p=>p.gt5_p),borderColor:'#2E7D32',backgroundColor:'rgba(46,125,50,.07)',borderWidth:2,pointRadius:0,tension:.35,fill:false},
+    {label:'ST4',data:P.map(p=>p.st4_p),borderColor:'#1565C0',backgroundColor:'rgba(21,101,192,.07)',borderWidth:2,pointRadius:0,tension:.35,fill:false},
+    {label:'Tổng',data:P.map(p=>p.gt6_p+p.gt5_p+p.st4_p),borderColor:'#455A64',backgroundColor:'rgba(69,90,100,.06)',borderWidth:2,pointRadius:0,tension:.35,fill:true,borderDash:[5,3]},
+  ];
+}
+function chartOpts(labels){
+  return{responsive:true,maintainAspectRatio:false,animation:{duration:0},
+    interaction:{mode:'index',intersect:false},
+    plugins:{legend:{position:'top',labels:{boxWidth:10,padding:12,font:{size:11,family:'Be Vietnam Pro'}}},
+      tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y} MW`}}},
+    scales:{
+      x:{ticks:{maxTicksLimit:13,font:{size:9.5},callback:(_,i)=>labels[i]},grid:{color:'#F1F5F9'}},
+      y:{title:{display:true,text:'MW',font:{size:10}},grid:{color:'#F1F5F9'},ticks:{font:{size:10}}},
+    }};
+}
+function initPowerChart(){
+  const ctx=document.getElementById('powerChartCanvas');
+  if(!ctx) return;
+  if(powerChart){powerChart.destroy();powerChart=null;}
+  powerChart=new Chart(ctx,{type:'line',data:{labels:PERIODS,datasets:getPDS()},options:chartOpts(PERIODS)});
+}
+function updatePowerChart(){
+  if(!powerChart) return;
+  const ds=getPDS();
+  powerChart.data.datasets.forEach((d,i)=>{d.data=ds[i].data;});
+  powerChart.update('none');
+}
+function initRptChart(){
+  const ctx=document.getElementById('rptChartCanvas');
+  if(!ctx) return;
+  if(rptChart){rptChart.destroy();rptChart=null;}
+  const hrData=HOURS.map((_,i)=>P[i*2]);
+  rptChart=new Chart(ctx,{type:'line',data:{labels:HOURS,datasets:[
+    {label:'GT6',data:hrData.map(p=>p.gt6_p),borderColor:'#C62828',backgroundColor:'rgba(198,40,40,.1)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#C62828',tension:.3,fill:false},
+    {label:'GT5',data:hrData.map(p=>p.gt5_p),borderColor:'#2E7D32',backgroundColor:'rgba(46,125,50,.1)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#2E7D32',tension:.3,fill:false},
+    {label:'ST4',data:hrData.map(p=>p.st4_p),borderColor:'#1565C0',backgroundColor:'rgba(21,101,192,.1)',borderWidth:2,pointRadius:3,pointBackgroundColor:'#1565C0',tension:.3,fill:false},
+    {label:'Tổng',data:hrData.map(p=>p.gt6_p+p.gt5_p+p.st4_p),borderColor:'#455A64',backgroundColor:'rgba(69,90,100,.07)',borderWidth:2,pointRadius:3,tension:.3,fill:true,borderDash:[5,3]},
+  ]},options:chartOpts(HOURS)});
+}
+
+// ── RENDER SECTIONS ────────────────────────────────────────
+function renderSection(){
+  const ct=document.getElementById('inputContainer');
+  let h='';
+  switch(currentSection){
+
+  case 0: // Thông tin & A0
+    h=`
+    <div class="card">
+      <div class="card-title"><span class="card-icon">📅</span>Thời gian báo cáo</div>
+      <div class="card-body">
+        <div class="form-row">${fi('Ngày báo cáo','date',{type:'date'})}${fi('Người lập báo cáo','reporter',{type:'text'})}</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">⚡</span>Sản lượng đăng ký A0 & Huy động</div>
+      <div class="card-body">
+        ${genHdr()}
+        <div class="form-row">
+          ${fi('SL công bố GT6','sl_a0_gt6',{unit:'MWh'})}
+          ${fi('SL công bố GT5','sl_a0_gt5',{unit:'MWh'})}
+          ${fi('SL công bố ST4','sl_a0_st4',{unit:'MWh'})}
+        </div>
+        <div class="form-row">
+          ${fi('Huy động GT6','sl_huy_dong_gt6',{unit:'MWh'})}
+          ${fi('Huy động GT5','sl_huy_dong_gt5',{unit:'MWh'})}
+          ${fi('Huy động ST4','sl_huy_dong_st4',{unit:'MWh'})}
+        </div>
+        <div class="summary-box" id="calcSummary"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">⚙️</span>Kế hoạch ngày</div>
+      <div class="card-body">
+        <div class="form-row">
+          ${fi('KH ngày PVP','kh_ngay',{unit:'tr.kWh'})}${fi('SL khả dụng','sl_kha_dung',{unit:'MWh'})}
+        </div>
+      </div>
+    </div>`;
+    break;
+
+  case 1: { // Chỉ số công tơ
+    const secs=[
+      {t:'Xuất tuyến CM2 (Khí)',p:'xt',hid:'calcXt'},
+      {t:'Đầu cực CM2',         p:'dc',hid:'calcDc'},
+      {t:'Tự dùng CM2',         p:'td',hid:'calcTd'},
+    ];
+    h=secs.map(s=>`
+    <div class="card">
+      <div class="card-title"><span class="card-icon">📊</span>${s.t}</div>
+      <div class="card-body">
+        ${genHdr()}
+        <div class="form-row">
+          <div class="field" style="flex:0 0 28px;min-width:28px;display:flex;align-items:flex-end;padding-bottom:8px">
+            <span style="font-size:10px;font-weight:700;color:var(--muted)">0h</span></div>
+          ${fi('GT6',s.p+'_gt6_0',{unit:'MWh'})}${fi('GT5',s.p+'_gt5_0',{unit:'MWh'})}${fi('ST4',s.p+'_st4_0',{unit:'MWh'})}
+        </div>
+        <div class="form-row">
+          <div class="field" style="flex:0 0 28px;min-width:28px;display:flex;align-items:flex-end;padding-bottom:8px">
+            <span style="font-size:10px;font-weight:700;color:var(--muted)">24h</span></div>
+          ${fi('GT6',s.p+'_gt6_24',{unit:'MWh'})}${fi('GT5',s.p+'_gt5_24',{unit:'MWh'})}${fi('ST4',s.p+'_st4_24',{unit:'MWh'})}
+        </div>
+        <div class="calc-hint" id="${s.hid}"></div>
+      </div>
+    </div>`).join('');
+    h+=`
+    <div class="card">
+      <div class="card-title"><span class="card-icon">🛢</span>Xuất tuyến dầu DO</div>
+      <div class="card-body">
+        ${genHdr()}
+        <div class="form-row">
+          ${fi('GT6 dầu','xt_dau_gt6',{unit:'MWh'})}${fi('GT5 dầu','xt_dau_gt5',{unit:'MWh'})}${fi('ST4 dầu','xt_dau_st4',{unit:'MWh'})}
+        </div>
+      </div>
+    </div>`;
+    break;
+  }
+
+  case 2: // Nhiên liệu & Lũy kế
+    h=`
+    <div class="card">
+      <div class="card-title"><span class="card-icon">🔥</span>Công tơ khí GDC</div>
+      <div class="card-body">
+        <div class="form-row">
+          ${fi('Thể tích 0h','khi_0h',{unit:'kSm³'})}${fi('Thể tích 24h','khi_24h',{unit:'kSm³'})}
+        </div>
+        <div class="calc-hint" id="calcKhi"></div>
+        <div class="form-row" style="margin-top:12px">
+          ${fi('Nhiệt lượng','nhiet_luong',{unit:'GJ'})}${fi('Nhiệt trị','nhiet_tri',{unit:'MJ/Sm³'})}
+        </div>
+        <div class="form-row">
+          ${fi('Tiêu thụ GT6','khi_gt6_sm3',{unit:'Sm³'})}${fi('Tiêu thụ GT5','khi_gt5_sm3',{unit:'Sm³'})}${fi('Lò hơi phụ','khi_lhp',{unit:'Sm³'})}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">📋</span>Ấn định khí</div>
+      <div class="card-body">
+        <div class="form-row">
+          ${fi('Khả năng cấp khí PVGas','kha_nang_cap_khi',{unit:'tr.Sm³'})}${fi('Xác nhận ấn định khí','an_dinh_khi',{unit:'tr.Sm³'})}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">📦</span>Lũy kế sản lượng thương mại</div>
+      <div class="card-body">
+        <div class="form-row">
+          ${fi('LK tháng','sl_tm_lk_thang',{unit:'MWh'})}${fi('LK năm','sl_tm_lk_nam',{unit:'MWh'})}${fi('LK toàn bộ','sl_tm_lk_total',{unit:'MWh'})}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">🔥</span>Lũy kế khí tiêu thụ</div>
+      <div class="card-body">
+        <div class="form-row">
+          ${fi('LK tháng','khi_lk_thang',{unit:'tr.Sm³'})}${fi('LK năm','khi_lk_nam',{unit:'tr.Sm³'})}${fi('LK toàn bộ','khi_lk_total',{unit:'tr.Sm³'})}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">🛢</span>Lũy kế dầu DO</div>
+      <div class="card-body">
+        <div class="form-row">
+          ${fi('TT trong ngày','do_tt',{unit:'tấn'})}${fi('LK tháng','do_lk_thang',{unit:'tấn'})}${fi('LK năm','do_lk_nam',{unit:'tấn'})}${fi('LK toàn bộ','do_lk_total',{unit:'tấn'})}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">⚠️</span>Chênh lệch & Giờ ngừng máy</div>
+      <div class="card-body">
+        <div class="form-row">${fi('Chênh lệch do sự cố','chenh_su_co',{unit:'tr.kWh'})}</div>
+        <div class="section-label">Giờ ngừng máy — Trong ngày</div>
+        <div class="form-row">${fi('Toàn NM','gio_ngung_nm')}${fi('ST4','gio_ngung_st4')}${fi('GT5','gio_ngung_gt5')}${fi('GT6','gio_ngung_gt6')}</div>
+        <div class="section-label">Lũy kế tháng</div>
+        <div class="form-row">${fi('Toàn NM','gio_ngung_nm_lk_t')}${fi('ST4','gio_ngung_st4_lk_t')}${fi('GT5','gio_ngung_gt5_lk_t')}${fi('GT6','gio_ngung_gt6_lk_t')}</div>
+        <div class="section-label">Lũy kế năm</div>
+        <div class="form-row">${fi('Toàn NM','gio_ngung_nm_lk_n')}${fi('ST4','gio_ngung_st4_lk_n')}${fi('GT5','gio_ngung_gt5_lk_n')}${fi('GT6','gio_ngung_gt6_lk_n')}</div>
+        <div class="section-label">Chênh lệch lũy kế tháng (tr.kWh)</div>
+        <div class="form-row">${fi('Do sự cố','chenh_su_co_lk_thang',{unit:'tr.kWh'})}${fi('Do cấp khí','chenh_cap_khi_lk_thang',{unit:'tr.kWh'})}${fi('Do EVN/A0','chenh_evn_lk_thang',{unit:'tr.kWh'})}</div>
+        <div class="section-label">Chênh lệch lũy kế năm (tr.kWh)</div>
+        <div class="form-row">${fi('Do sự cố','chenh_su_co_lk_nam',{unit:'tr.kWh'})}${fi('Do cấp khí','chenh_cap_khi_lk_nam',{unit:'tr.kWh'})}${fi('Do EVN/A0','chenh_evn_lk_nam',{unit:'tr.kWh'})}</div>
+      </div>
+    </div>`;
+    break;
+
+  case 3: { // Biểu đồ công suất
+    const rows=P.map((p,i)=>{
+      const isHour=i%2===0;
+      return `<tr><td class="ck${isHour?' hr':''}">${PERIODS[i]}</td>
+        ${['gt6_p','gt6_q','gt5_p','gt5_q','st4_p','st4_q'].map(k=>
+          `<td><input type="number" value="${p[k]}" step="any" oninput="updP(${i},'${k}',this.value)"></td>`
+        ).join('')}</tr>`;
+    }).join('');
+    h=`
+    <div class="chart-box">
+      <div class="chart-box-title">
+        <span>📈 Đường cong công suất — cập nhật theo thời gian thực</span>
+        <div class="chart-legend">
+          <span><i style="background:#C62828"></i>GT6</span>
+          <span><i style="background:#2E7D32"></i>GT5</span>
+          <span><i style="background:#1565C0"></i>ST4</span>
+          <span><i style="background:#455A64"></i>Tổng</span>
+        </div>
+      </div>
+      <div class="chart-canvas-wrap"><canvas id="powerChartCanvas"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">📋</span>Nhập số liệu — 48 chu kỳ × 30 phút</div>
+      <div class="card-body" style="padding-bottom:6px">
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px">
+          Nhập P (MW) và Q (Mvar). Biểu đồ phía trên cập nhật ngay tức thì khi gõ.
+          Hàng <b style="color:#1A237E">in đậm</b> = giờ chẵn, được lấy vào báo cáo.
+        </p>
+        <div class="grid-wrap" style="max-height:460px;overflow-y:auto">
+          <table><thead>
+            <tr>
+              <th rowspan="2" style="width:60px">Chu kỳ</th>
+              <th colspan="2" class="gt6c">GT6</th>
+              <th colspan="2" class="gt5c">GT5</th>
+              <th colspan="2" class="st4c">ST4</th>
+            </tr>
+            <tr>
+              <th class="gt6c">P (MW)</th><th class="gt6c">Q (Mvar)</th>
+              <th class="gt5c">P (MW)</th><th class="gt5c">Q (Mvar)</th>
+              <th class="st4c">P (MW)</th><th class="st4c">Q (Mvar)</th>
+            </tr>
+          </thead><tbody>${rows}</tbody></table>
+        </div>
+      </div>
+    </div>`;
+    break;
+  }
+
+  case 4: // Sự kiện & Ký tên
+    h=`
+    <div class="card">
+      <div class="card-title"><span class="card-icon">📝</span>Sự kiện vận hành trong ngày</div>
+      <div class="card-body">
+        ${fi('GT6 — Tua bin khí 6','ev_gt6',{type:'textarea',rows:2})}
+        ${fi('GT5 — Tua bin khí 5','ev_gt5',{type:'textarea',rows:2})}
+        ${fi('ST4 — Tua bin hơi 4','ev_st4',{type:'textarea',rows:2})}
+        ${fi('GDS — Hệ thống phân phối khí','ev_gds',{type:'textarea',rows:2})}
+        ${fi('Ghi chú chung','ev_note',{type:'textarea',rows:2})}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="card-icon">✍️</span>Xác nhận & Ký tên</div>
+      <div class="card-body">
+        <div class="form-row">
+          ${fi('Người lập báo cáo','signer',{type:'text'})}${fi('Ngày ký','sign_date',{type:'text'})}
+        </div>
+      </div>
+    </div>`;
+    break;
+  }
+
+  ct.innerHTML=h;
+  updateSidebarKPI();
+  if(currentSection===3) setTimeout(initPowerChart,0);
+}
+
+// ── RENDER REPORT ──────────────────────────────────────────
+function renderReport(){
+  const c=calc();
+  const td=(v,cls='')=>`<td class="${cls}">${v}</td>`;
+  const tdn=(v,d=3)=>`<td class="r">${fmt(v,d)}</td>`;
+  const hourlyRows=c.hourlyP.map((h,i)=>
+    `<tr>${td(HOURS[i],'hdr')}${tdn(h.gt6,0)}${tdn(h.gt5,0)}${tdn(h.st4,0)}${td(h.total,'r b bg')}</tr>`
+  ).join('');
+
+  // KPI cards
+  const pct_sl  = n('kh_ngay')>0 ? c.sl_tm/n('kh_ngay')*100 : 0;
+  const pct_khi = n('an_dinh_khi')>0 ? (c.khi_tt/1000)/n('an_dinh_khi')*100 : 0;
+  const sl_cls  = pct_sl>=100?'good':'warn';
+  const khi_cls = pct_khi<=105?'good':'warn';
+  const mk=(lbl,val,unit,sub,pct,cls,bar)=>`
+    <div class="rpt-kcard ${cls}">
+      <div class="rkc-lbl">${lbl}</div>
+      <div class="rkc-val ${cls}">${val}</div>
+      <div class="rkc-unit">${unit}</div>
+      ${sub?`<div class="rkc-sub">${sub}</div>`:''}
+      ${bar?`<div class="rkc-prog-wrap"><div class="rkc-prog-bar" style="width:${Math.min(pct,100).toFixed(1)}%;background:${cls==='good'?'#2E7D32':'#E53935'}"></div></div>
+      <div class="rkc-pct ${cls}">${pct.toFixed(1)}% ${cls==='good'?'✓ Đạt kế hoạch':'⚠ Chưa đạt'}</div>`:''}
+    </div>`;
+
+  const el=document.getElementById('rptDateLabel');
+  if(el) el.textContent=`Từ 0g00 đến 24g00 ngày ${D.date}`;
+
+  document.getElementById('reportContent').innerHTML=`
+    <div class="rpt-hdr">
+      <div class="rpt-from">Từ: PKSTT Nhà Máy Điện ABC &nbsp;·&nbsp; Đến: Tổng Công ty Điện ABC</div>
+      <h2>Báo cáo tổng hợp tình hình vận hành trong ngày</h2>
+      <h3>Nhà máy điện ABC</h3>
+      <div class="rpt-date">Từ 0g00 đến 24g00 ngày <b>${D.date}</b></div>
+    </div>
+
+    <div id="rpt-kpi" class="rpt-kpis">
+      ${mk('SL thương mại thực tế',fmt(c.sl_tm,4),'tr.kWh',`KH: ${fmt(n('kh_ngay'),4)} tr.kWh`,pct_sl,sl_cls,true)}
+      ${mk('Khí tiêu thụ thực tế',fmt(c.khi_tt/1000,6),'tr.Sm³',`Ấn định: ${fmt(n('an_dinh_khi'),3)} tr.Sm³`,pct_khi,khi_cls,true)}
+      ${mk('SL đầu cực tổng',fmt(c.dc_total,0),'MWh',`GT6·${fmt(c.dc_gt6,0)}  GT5·${fmt(c.dc_gt5,0)}  ST4·${fmt(c.dc_st4,0)}`,0,'info',false)}
+      ${mk('Chênh lệch vs KH',fmt(c.chenh_total,4),'tr.kWh',`Sự cố·${fmt(n('chenh_su_co'),3)}  Cấp khí·${fmt(c.chenh_cap_khi,3)}`,0,c.chenh_total>=0?'good':'warn',false)}
+    </div>
+
+    <div id="rpt-chart" class="rpt-chart-wrap">
+      <div class="rpt-chart-hdr">📈 Đường cong công suất thực phát theo giờ (MW)</div>
+      <div class="rpt-chart-body"><canvas id="rptChartCanvas"></canvas></div>
+    </div>
+
+    <div id="rpt-s1" class="sec">I. Công suất thực phát theo giờ (MW)</div>
+    <div style="overflow-x:auto"><table>
+      <thead>
+        <tr>
+          <th rowspan="2" style="width:68px;vertical-align:middle">Giờ</th>
+          <th colspan="3">Công suất thực phát (MW)</th>
+          <th rowspan="2" style="background:#BBDEFB;color:#0D47A1;vertical-align:middle">Tổng giao nhận</th>
+        </tr>
+        <tr>
+          <th style="background:#FFEBEE;color:#C62828">GT6</th>
+          <th style="background:#E8F5E9;color:#2E7D32">GT5</th>
+          <th style="background:#E3F2FD;color:#1565C0">ST4</th>
+        </tr>
+      </thead>
+      <tbody>${hourlyRows}</tbody>
+    </table></div>
+
+    <div class="two-col">
+      <div>
+        <div id="rpt-s2" class="sec">II. Tình hình sản xuất điện</div>
+        <table><thead><tr><th class="left">Chỉ tiêu</th><th>Đơn vị</th><th>Giá trị</th></tr></thead><tbody>
+          <tr>${td('SL KH ngày PVP')}${td('tr.kWh','c')}${tdn(n('kh_ngay'))}</tr>
+          <tr>${td('SL đăng ký A0')}${td('tr.kWh','c')}${tdn(c.sl_dk)}</tr>
+          <tr>${td('SL huy động A0')}${td('tr.kWh','c')}${tdn(c.sl_hd)}</tr>
+          <tr>${td('<b>SL thương mại thực tế</b>')}${td('tr.kWh','c')}<td class="r hl">${fmt(c.sl_tm)}</td></tr>
+          <tr>${td('SL phát bằng dầu DO')}${td('tr.kWh','c')}${tdn(c.sl_dau)}</tr>
+          <tr>${td('SL cấp NM Đạm Cà Mau')}${td('tr.kWh','c')}${tdn(c.sl_dam)}</tr>
+          <tr>${td('SL đầu cực GT6+GT5+ST4')}${td('MWh','c')}${tdn(c.dc_total,2)}</tr>
+          <tr>${td('SL tự dùng GT6+GT5+ST4')}${td('MWh','c')}${tdn(c.td_total,2)}</tr>
+          <tr class="bg">${td('SL TM lũy kế tháng')}${td('tr.kWh','c')}${tdn(n('sl_tm_lk_thang')/1000)}</tr>
+          <tr class="bg">${td('SL TM lũy kế năm')}${td('tr.kWh','c')}${tdn(n('sl_tm_lk_nam')/1000)}</tr>
+          <tr class="bg">${td('SL TM lũy kế toàn bộ')}${td('tr.kWh','c')}${tdn(n('sl_tm_lk_total')/1000)}</tr>
+        </tbody></table>
+      </div>
+      <div>
+        <div class="sec">Chênh lệch KH vs Thực tế (tr.kWh)</div>
+        <table><thead><tr><th class="left">Nguyên nhân</th><th>Trong ngày</th><th>LK tháng</th><th>LK năm</th></tr></thead><tbody>
+          <tr class="b">${td('Tổng')}${tdn(c.chenh_total)}${tdn(n('chenh_su_co_lk_thang')+n('chenh_cap_khi_lk_thang')+n('chenh_evn_lk_thang'))}${tdn(n('chenh_su_co_lk_nam')+n('chenh_cap_khi_lk_nam')+n('chenh_evn_lk_nam'))}</tr>
+          <tr>${td('Do sự cố')}${tdn(n('chenh_su_co'))}${tdn(n('chenh_su_co_lk_thang'))}${tdn(n('chenh_su_co_lk_nam'))}</tr>
+          <tr>${td('Do cấp khí')}${tdn(c.chenh_cap_khi)}${tdn(n('chenh_cap_khi_lk_thang'))}${tdn(n('chenh_cap_khi_lk_nam'))}</tr>
+          <tr>${td('Do EVN/A0')}${tdn(c.chenh_evn)}${tdn(n('chenh_evn_lk_thang'))}${tdn(n('chenh_evn_lk_nam'))}</tr>
+        </tbody></table>
+        <div class="sec">Số giờ ngừng máy</div>
+        <table><thead><tr><th class="left">Tổ máy</th><th>Trong ngày</th><th>LK tháng</th><th>LK năm</th></tr></thead><tbody>
+          <tr>${td('Toàn NM')}${tdn(n('gio_ngung_nm'),0)}${tdn(n('gio_ngung_nm_lk_t'),0)}${tdn(n('gio_ngung_nm_lk_n'),0)}</tr>
+          <tr>${td('ST4')}${tdn(n('gio_ngung_st4'),0)}${tdn(n('gio_ngung_st4_lk_t'),0)}${tdn(n('gio_ngung_st4_lk_n'),0)}</tr>
+          <tr>${td('GT5')}${tdn(n('gio_ngung_gt5'),0)}${tdn(n('gio_ngung_gt5_lk_t'),0)}${tdn(n('gio_ngung_gt5_lk_n'),0)}</tr>
+          <tr>${td('GT6')}${tdn(n('gio_ngung_gt6'),0)}${tdn(n('gio_ngung_gt6_lk_t'),0)}${tdn(n('gio_ngung_gt6_lk_n'),0)}</tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:16px">
+      <div>
+        <div id="rpt-s3" class="sec">III. Nhiên liệu khí</div>
+        <table><tbody>
+          <tr>${td('Khả năng cấp khí PVGas')}${td('tr.Sm³','c')}${tdn(n('kha_nang_cap_khi'))}</tr>
+          <tr>${td('Xác nhận ấn định khí')}${td('tr.Sm³','c')}${tdn(n('an_dinh_khi'))}</tr>
+          <tr>${td('<b>Khí tiêu thụ thực tế</b>')}${td('tr.Sm³','c')}<td class="r hl">${fmt(c.khi_tt/1000,6)}</td></tr>
+          <tr>${td('&nbsp;&nbsp;— GT6')}${td('Sm³/ngày','c')}${tdn(n('khi_gt6_sm3'),1)}</tr>
+          <tr>${td('&nbsp;&nbsp;— GT5')}${td('Sm³/ngày','c')}${tdn(n('khi_gt5_sm3'),1)}</tr>
+          <tr>${td('&nbsp;&nbsp;— Lò hơi phụ')}${td('Sm³/ngày','c')}${tdn(n('khi_lhp'),1)}</tr>
+          <tr class="bg">${td('LK tháng')}${td('tr.Sm³','c')}${tdn(n('khi_lk_thang'))}</tr>
+          <tr class="bg">${td('LK năm')}${td('tr.Sm³','c')}${tdn(n('khi_lk_nam'))}</tr>
+          <tr class="bg">${td('LK toàn bộ')}${td('tr.Sm³','c')}${tdn(n('khi_lk_total'))}</tr>
+        </tbody></table>
+      </div>
+      <div>
+        <div id="rpt-s4" class="sec">IV. Nhiên liệu dầu DO</div>
+        <table><tbody>
+          <tr>${td('<b>DO tiêu thụ thực tế</b>')}${td('tấn','c')}${tdn(n('do_tt'))}</tr>
+          <tr class="bg">${td('LK tháng')}${td('tấn','c')}${tdn(n('do_lk_thang'))}</tr>
+          <tr class="bg">${td('LK năm')}${td('tấn','c')}${tdn(n('do_lk_nam'))}</tr>
+          <tr class="bg">${td('LK toàn bộ')}${td('tấn','c')}${tdn(n('do_lk_total'))}</tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <div id="rpt-s5" class="sec">V. Tình hình vận hành</div>
+    <table><thead><tr><th style="width:70px">Tổ máy</th><th class="left">Sự kiện trong ngày</th></tr></thead><tbody>
+      <tr>${td('GT6','c b')}${td(D.ev_gt6)}</tr>
+      <tr>${td('GT5','c b')}${td(D.ev_gt5)}</tr>
+      <tr>${td('ST4','c b')}${td(D.ev_st4)}</tr>
+      <tr>${td('GDS','c b')}${td(D.ev_gds)}</tr>
+    </tbody></table>
+    <div class="ev-note">${D.ev_note}</div>
+    <div class="sign">
+      <div class="sign-box">
+        <div class="sign-role">Người lập báo cáo</div>
+        <div class="sign-space"></div>
+        <div class="sign-name">${D.signer}</div>
+        <div class="sign-date">Ngày ${D.sign_date}</div>
+      </div>
+    </div>`;
+}
+
+// ── SWITCH TAB ─────────────────────────────────────────────
+function switchTab(tab){
+  const isInput=tab==='input';
+  document.getElementById('inputPanel').classList.toggle('hidden',!isInput);
+  document.getElementById('reportPanel').classList.toggle('hidden',isInput);
+  document.getElementById('modeInput').classList.toggle('active',isInput);
+  document.getElementById('modeReport').classList.toggle('active',!isInput);
+  if(!isInput){ renderReport(); setTimeout(initRptChart,0); }
+}
+
+function scrollToId(id){
+  const el=document.getElementById(id);
+  if(el){ const mc=document.querySelector('#reportPanel .main-content'); if(mc) mc.scrollTop=el.offsetTop-20; }
+}
+
+// ── INIT ───────────────────────────────────────────────────
+buildSidebar();
+goSection(0);
+</script>
+</body>
+</html>
